@@ -1,9 +1,26 @@
-# CPU 环境够跑 toy；真实训练请装 CUDA 版：
-# pip install torch --index-url https://download.pytorch.org/whl/cu124
+# 依赖：CPU 环境够跑 toy（十几秒）；真实训练需要 CUDA 版 torch。
 torch>=2.4
 numpy>=1.26
 pyyaml>=6.0
 tqdm>=4.66
+
+# ---------------------------------------------------------------
+# CUDA 版 torch 怎么装（本机实测：RTX 5060 Ti 8GB / sm_120 / 驱动 621.47）
+#
+# 1) Blackwell（RTX 50 系，sm_120）**必须** cu128 及以上。装成 cu118/cu121 会在
+#    跑第一层时报 "no kernel image is available for execution on the device"。
+# 2) 源的选择（都是实测，别再凭感觉选）：
+#    download-r2.pytorch.org  10~15 MB/s  ← 用这个，1.85 GB 两分钟
+#    download.pytorch.org      1~2 MB/s   ← 慢，别用
+#    mirrors.aliyun.com/pytorch-wheels  0.02 MB/s ← 被限速，别用
+# 3) 先下 wheel 再本地装，断点续传不怕断网：
+#    curl.exe -L -C - -o torch.whl "https://download-r2.pytorch.org/whl/cu130/torch-2.14.1%2Bcu130-cp313-cp313-win_amd64.whl"
+#    .\.venv\Scripts\python.exe -m pip install torch.whl
+# 4) 验证：torch.cuda.is_available() 为 True 且 get_device_capability(0) 为 (12, 0)
+#
+# 注：cu130 索引里 Windows/py3.13 最高只到 2.14.1，比 PyPI 的 CPU 版 2.16 低，
+# 代码只用到稳定 API，降级后 8 条测试全绿（实测）。
+# ---------------------------------------------------------------
 
 # 可选：真实事件数据集
 # spikingjelly>=0.0.0.0.14

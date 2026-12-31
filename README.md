@@ -35,7 +35,17 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-CPU 也能跑 toy；真实训练建议 CUDA 版 torch（见 requirements 注释）。
+CPU 也能跑 toy；真实训练要 CUDA 版 torch（Blackwell/RTX 50 系必须 cu128+，
+选源与踩坑见 `requirements.txt` 里的注释）。本机现状：torch 2.14.1+cu130，
+RTX 5060 Ti 8GB，`torch.cuda.get_device_capability(0) == (12, 0)`。
+
+```powershell
+# 强制用 GPU（默认 device=auto，有卡就用卡）
+.\.venv\Scripts\python.exe -m snn_jepa.train.pretrain_jepa --config configs/p1_jepa_toy.yaml --set device=cuda
+```
+
+注意：**toy 这种小模型在 GPU 上反而更慢**（实测 26.6s vs CPU 13.5s，kernel 启动开销占满），
+指标完全一致（`energy_ratio_vs_ann` 0.2143）。GPU 的收益要到真实数据集上才体现。
 
 ## 跑通 toy
 
