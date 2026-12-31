@@ -24,7 +24,7 @@ import torch.nn as nn
 import yaml
 from torch.utils.data import DataLoader
 
-from ..data.events import SyntheticEventDataset, collate_events
+from ..data.events import build_dataset, collate_events
 from ..models.jepa import JEPA
 from ..utils.config import load_config
 from ..utils.seed import resolve_device, set_seed
@@ -34,12 +34,10 @@ from .ops import OpCounter
 
 def _loaders(cfg: dict, n_train: int = 320, n_test: int = 128):
     d = cfg["data"]
-    if d["source"] != "synthetic":
-        raise NotImplementedError("协议脚本目前只挂合成数据；真实数据集接口在 data/events.py")
-    mk = lambda n, s: DataLoader(
-        SyntheticEventDataset(n, d["num_classes"], d["height"], d["width"], seed=s),
+    mk = lambda split, n, seed: DataLoader(
+        build_dataset(cfg, split, n=n, seed=seed),
         batch_size=d["batch_size"], num_workers=0, collate_fn=collate_events)
-    return mk(n_train, 1), mk(n_test, 2)
+    return mk("train", n_train, 1), mk("test", n_test, 2)
 
 
 @torch.no_grad()

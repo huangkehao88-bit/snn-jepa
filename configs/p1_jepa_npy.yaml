@@ -1,0 +1,23 @@
+# 磁盘版事件数据（`data.source=npy`）的最小配置。
+# 先用 scripts/make_demo_dataset.py 造一份 demo，再换成真实数据集目录。
+defaults: base
+
+data:
+  source: npy                    # synthetic | npy
+  root: data/demo_events/frames  # 逐样本 .npz 目录（含 train/ 与 test/）
+  num_classes: 3
+  batch_size: 16
+  height: 64
+  width: 64
+  bins: 6
+  patch: 8
+  max_events: 2048               # 单样本事件上限，超了随机下采样，防显存爆
+
+model:
+  dim: 96
+  depth: 2
+  heads: 4
+
+train:
+  steps_per_epoch: 20
+  out_dir: runs/p1_npy_demo

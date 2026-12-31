@@ -13,7 +13,7 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
-from ..data.events import SyntheticEventDataset, collate_events
+from ..data.events import build_dataset, collate_events
 from ..eval.energy import measure_ops
 from ..models.jepa import JEPA
 from ..utils.config import load_config
@@ -23,20 +23,10 @@ from ..utils.seed import resolve_device, set_seed
 
 def build_loader(cfg: dict) -> DataLoader:
     d = cfg["data"]
-    if d["source"] != "synthetic":
-        raise NotImplementedError(
-            "先在 data/events.py 里接 npy/h5 数据集，再把 data.source 改成对应值")
-    n = d["batch_size"] * cfg["train"]["steps_per_epoch"] * cfg["train"]["epochs"] + 64
-    ds = SyntheticEventDataset(
-        num_samples=n,
-        num_classes=d["num_classes"],
-        height=d["height"],
-        width=d["width"],
-        seed=cfg["seed"],
-    )
+    ds = build_dataset(cfg, "train")
     return DataLoader(ds, batch_size=d["batch_size"], shuffle=True,
                       num_workers=d["num_workers"], collate_fn=collate_events,
-                      drop_last=True)
+                      drop_last=len(ds) > d["batch_size"])
 
 
 def lr_lambda(step: int, warmup: int, total: int) -> float:
@@ -67,7 +57,9 @@ def main(cfg: dict | None = None) -> dict:
 
     step = 0
     t0 = time.time()
-    for _epoch in range(cfg["train"]["epochs"]):
+    # 训练步数 = epochs × steps_per_epoch，与数据集大小解耦：磁盘数据一个 epoch
+    # 末尾不够步数时会自动进入下一个 epoch，不会「配了 20 步只跑 6 步」
+    while step < total:
         for batch in loader:
             ev = batch["events"].to(device)
             mask = batch["mask"].to(device)

@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "snn-jepa"
+version = "0.1.0"
+description = "SNN × 事件视觉 × JEPA：事件原生稀疏表示 + 全脉冲自监督预训练的最小可跑骨架"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "黄可豪", email = "278046537+huangkehao88-bit@users.noreply.github.com" }]
+keywords = ["spiking-neural-network", "event-camera", "jepa", "self-supervised", "edge-ai"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# 依赖故意留空：torch 必须按 requirements.txt 的注释单独装（Blackwell/RTX 50 系要 cu128+），
+# 写进这里会让 `pip install -e .` 顺手拉一个 CPU 版 torch 把 CUDA 环境盖掉。
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/huangkehao88-bit/snn-jepa"
+
+[tool.setuptools]
+packages = ["snn_jepa", "snn_jepa.data", "snn_jepa.models", "snn_jepa.train",
+            "snn_jepa.eval", "snn_jepa.utils"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

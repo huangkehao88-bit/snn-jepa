@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # CI 只验 CPU 链路：GPU 指标由本地跑，别把 CI 变成跑分平台
+      - name: 安装 CPU 版 torch
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy pyyaml pytest
+
+      - name: 冒烟测试（10 条，含 npy 数据通路）
+        run: python tests/test_smoke.py
+
+      - name: 合成数据 toy 全流程
+        run: |
+          python -m snn_jepa.train.pretrain_jepa --config configs/p1_jepa_toy.yaml \
+            --set train.steps_per_epoch=20 --set train.out_dir=runs/ci_toy
+          python -m snn_jepa.train.linear_probe --config configs/p1_jepa_toy.yaml \
+            --set train.steps_per_epoch=20 --set train.out_dir=runs/ci_toy
+
+      - name: 磁盘数据（npy）链路
+        run: |
+          python scripts/make_demo_dataset.py --out data/demo_events --train 24 --test 8
+          python -m snn_jepa.train.pretrain_jepa --config configs/p1_jepa_npy.yaml \
+            --set train.steps_per_epoch=5 --set device=cpu --set train.out_dir=runs/ci_npy
+
+      - name: ANN 对照臂
+        run: |
+          python -m snn_jepa.train.pretrain_jepa --config configs/p1_jepa_toy.yaml \
+            --set model.kind=ann --set train.steps_per_epoch=20 --set device=cpu \
+            --set train.out_dir=runs/ci_ann

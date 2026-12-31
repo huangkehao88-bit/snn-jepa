@@ -3,5 +3,7 @@ __pycache__/
 *.pyc
 runs/
 data/raw/
+data/demo_events/
 *.ckpt
 *.pt
+.pytest_cache/

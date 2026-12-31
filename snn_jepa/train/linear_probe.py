@@ -11,7 +11,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 
-from ..data.events import SyntheticEventDataset, collate_events
+from ..data.events import build_dataset, collate_events
 from ..models.jepa import JEPA
 from ..utils.config import load_config
 from ..utils.logging import Logger
@@ -46,10 +46,11 @@ def main(cfg: dict | None = None) -> float:
     model.eval()
 
     d = cfg["data"]
-    mk = lambda n, s: DataLoader(
-        SyntheticEventDataset(n, d["num_classes"], d["height"], d["width"], seed=s),
+    # 合成数据沿用固定样本数，保证历史数字可比；真实数据由磁盘 split 决定
+    mk = lambda split, n, seed: DataLoader(
+        build_dataset(cfg, split, n=n, seed=seed),
         batch_size=d["batch_size"], num_workers=0, collate_fn=collate_events)
-    train_loader, test_loader = mk(320, 1), mk(128, 2)
+    train_loader, test_loader = mk("train", 320, 1), mk("test", 128, 2)
 
     x_tr, y_tr = extract(model, train_loader, device)
     x_te, y_te = extract(model, test_loader, device)

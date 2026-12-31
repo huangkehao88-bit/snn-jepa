@@ -178,6 +178,67 @@ def test_spike_energy_below_ann():
 
 
 
+def test_frames_to_events():
+    """帧栈 (T,2,H,W) → 事件，坐标落在画布内、t 落在 [0,1]、极性为 ±1。"""
+    import numpy as np
+    from snn_jepa.data.events import frames_to_events
+
+    frames = np.zeros((4, 2, 8, 8), dtype=np.float32)
+    frames[0, 0, 1, 2] = 3.0      # 正极性
+    frames[2, 1, 5, 6] = 1.0      # 负极性
+    ev = frames_to_events(frames)
+
+    assert ev.shape == (2, 4), ev.shape
+    assert torch.allclose(ev[0], torch.tensor([0.125, 2.0, 1.0, 1.0])), ev[0]
+    assert torch.allclose(ev[1], torch.tensor([0.625, 6.0, 5.0, -1.0])), ev[1]
+
+
+def test_npy_dataset_end_to_end():
+    """磁盘数据集（逐样本 npz + 大 npy 两种排布）都能读、能进 JEPA 前向。"""
+    import tempfile
+
+    import numpy as np
+    from snn_jepa.data.events import NpyEventDataset
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        (root / "train").mkdir()
+        (root / "test").mkdir()
+        for split, n in (("train", 4), ("test", 2)):
+            for i in range(n):
+                frames = np.zeros((2, 2, 32, 32), dtype=np.float32)
+                frames[0, 0, i, i + 1] = 1.0
+                frames[1, 1, 8 - i, 9 - i] = 1.0
+                np.savez_compressed(root / split / f"s{i}_{i % 2}.npz", frames=frames)
+
+        ds = NpyEventDataset(root, split="train", height=32, width=32, max_events=16)
+        assert len(ds) == 4, len(ds)
+        item = ds[0]
+        assert item["events"].shape == (2, 4)     # 每个样本 2 条事件（正/负极性各一）
+        assert item["label"] == 0, item["label"]
+        t = item["events"][:, 0]
+        assert 0.0 <= float(t.min()) and float(t.max()) <= 1.0, "t 没归一化到 [0,1]"
+
+        # 大 npy：(N, M, 4)，填充行 t=-1 应被丢掉
+        big = np.full((3, 8, 4), -1.0, dtype=np.float32)
+        big[:, :3] = np.array([0.1, 2.0, 3.0, 1.0], dtype=np.float32)
+        np.save(root / "big.npy", big)
+        np.save(root / "big_labels.npy", np.array([0, 1, 0]))
+        ds2 = NpyEventDataset(root / "big.npy", split="train", height=32, width=32)
+        assert len(ds2) == 2, len(ds2)            # 3 条里留 2 条训练
+        assert ds2[0]["events"].shape == (3, 4), ds2[0]["events"].shape
+        assert ds2[0]["label"] == 0
+        ds2.close()                               # 放掉 memmap，否则 Windows 删不掉临时目录
+
+        # 两种排布都要能进模型
+        cfg = tiny_cfg()
+        cfg["data"].update(source="npy", root=str(root), height=32, width=32,
+                           patch=8, num_classes=2)
+        batch = collate_events([ds[0], ds[1]])
+        out = JEPA(cfg)(batch["events"], batch["mask"])
+        assert torch.isfinite(out["loss"]), "npy 数据没能跑出有限 loss"
+
+
 if __name__ == "__main__":
     test_forward_backward()
     test_target_ema()
@@ -187,4 +248,6 @@ if __name__ == "__main__":
     test_memory_not_scaled_by_steps()
     test_encoder_linears_see_spikes()
     test_spike_energy_below_ann()
+    test_frames_to_events()
+    test_npy_dataset_end_to_end()
     print("smoke ok")
