@@ -1,0 +1,19 @@
+# 精度–成本敏感性协议（对应 Deng et al. 2020 Fig. 13 的口径）
+# 用法：python -m snn_jepa.eval.protocol --config configs/eval_protocol.yaml
+
+base_config: configs/p1_jepa_toy.yaml   # 模型/数据配置从哪来
+ckpt: runs/p1_toy/last.ckpt             # 已训练的权重
+out_dir: runs/p1_toy/protocol
+
+steps: [1, 2, 4, 6]                     # 脉冲时间步 T
+thresholds: [0.3, 0.5, 0.7, 1.0]        # 发放阈值 u_th
+
+baseline:                               # 训练线性头用的基准预算
+  steps: 2
+  threshold: 1.0
+
+energy:                                 # Horowitz 45nm 32-bit 浮点单元
+  e_mul_pj: 3.7
+  e_add_pj: 0.9
+  w_bits: 32
+  s_bits: 1

@@ -1,0 +1,40 @@
+seed: 0
+device: auto            # auto | cpu | cuda
+
+data:
+  source: synthetic     # synthetic | npy
+  root: null            # npy 模式下的数据目录
+  num_classes: 10
+  height: 64
+  width: 64
+  bins: 8               # 时间分箱数，也是 tokenizer 的 T
+  patch: 8              # patch 边长
+  batch_size: 16
+  num_workers: 0        # Windows 保持 0
+
+model:
+  tokenizer: patch      # patch | voxel
+  dim: 128
+  depth: 4
+  heads: 4
+  mlp_ratio: 2.0
+  tau: 2.0              # LIF 膜电位衰减
+  threshold: 1.0
+
+jepa:
+  mask_ratio: 0.6
+  ema: 0.996
+  pred_dim: 128
+  sigreg_weight: 0.1
+  rate_weight: 0.01
+  smooth_l1_beta: 1.0
+
+train:
+  epochs: 1
+  steps_per_epoch: 20
+  lr: 1.0e-3
+  weight_decay: 0.05
+  warmup: 5
+  grad_clip: 1.0
+  log_every: 5
+  out_dir: runs/toy

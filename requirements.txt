@@ -1,0 +1,12 @@
+# CPU 环境够跑 toy；真实训练请装 CUDA 版：
+# pip install torch --index-url https://download.pytorch.org/whl/cu124
+torch>=2.4
+numpy>=1.26
+pyyaml>=6.0
+tqdm>=4.66
+
+# 可选：真实事件数据集
+# spikingjelly>=0.0.0.0.14
+# h5py>=3.10
+# tonic>=1.4
+# pycocotools>=2.0
